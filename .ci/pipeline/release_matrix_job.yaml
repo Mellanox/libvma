@@ -18,9 +18,12 @@ kubernetes:
 
 credentials:
   - {credentialsId: 'blackduck_api_token', type: 'string', variable: 'BLACKDUCK_API_TOKEN'}
+  - {credentialsId: 'xlio_ssa_client', usernameVariable: 'NSPECT_SSA_CLIENT_ID', passwordVariable: 'NSPECT_SSA_CLIENT_SECRET'}
 
 env:
   MAIL_FROM: jenkins@nvidia.com
+  VMA_NSPECT_ID: NSPECT-24YS-RZ75
+  NSPECT_BASE_URL: https://nspect.nvidia.com
 
 volumes:
   # Default release location
@@ -54,6 +57,15 @@ runs_on_dockers:
       uri: 'vma/$arch/$name/bduck',
       build_args: '--no-cache --target bduck'
     }
+  - {
+      url: 'nbu-harbor.gtm.nvidia.com/swx-storage/devops_ci/nspect_runner:0.6',
+      arch: 'x86_64',
+      name: 'nspect_runner',
+      category: 'tool',
+      enable: '${do_nspect}',
+      limits: '{memory: 1Gi, cpu: 500m}',
+      requests: '{memory: 512Mi, cpu: 250m}'
+    }
 
 steps:
   - name: Release
@@ -81,6 +93,19 @@ steps:
     archiveArtifacts: 'logs/'
     credentialsId:
       - "blackduck_api_token"
+
+  - name: nSpect
+    enable: ${do_nspect}
+    containerSelector:
+      - "{name: 'nspect_runner', category: 'tool', variant:1}"
+    credentialsId:
+      - "xlio_ssa_client"
+    run: |
+      if ${do_dr_build}; then
+        echo "Skipping nSpect registration on DR builds"
+        exit 0
+      fi
+      nspect-register-artifacts .ci/nspect_file.yaml
 
 pipeline_start:
     shell: action

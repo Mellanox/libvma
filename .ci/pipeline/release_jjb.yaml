@@ -43,6 +43,10 @@
             name: "do_blackduck"
             default: true
             description: "Run BlackDuck."
+        - bool:
+            name: "do_nspect"
+            default: true
+            description: "Register the release source in nSpect."
         - string:
             name: "notification_email"
             default: "{jjb_release_email}"
