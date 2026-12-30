@@ -4,6 +4,9 @@ registry_host: nbu-harbor.gtm.nvidia.com
 registry_auth: swx-infra_harbor_credentials
 registry_path: /swx-infra/media/libvma
 
+# Must cover the Blackduck step's 120-minute wait plus the steps before it.
+timeout_minutes: 150
+
 kubernetes:
   privileged: true
   cloud: il-ipp-blossom-prod
@@ -15,9 +18,6 @@ kubernetes:
     x86_64:
       nodeSelector: 'kubernetes.io/arch=amd64'
       jnlpImage: 'nbu-harbor.gtm.nvidia.com/toolbox/c3po-jnlp:latest'
-
-credentials:
-  - {credentialsId: 'blackduck_api_token', type: 'string', variable: 'BLACKDUCK_API_TOKEN'}
 
 env:
   MAIL_FROM: jenkins@nvidia.com
@@ -45,15 +45,6 @@ runs_on_dockers:
       runAsUser: '6213',
       runAsGroup: '101'
     }
-  - {
-      name: 'blackduck',
-      file: '.ci/dockerfiles/Dockerfile.rhel8.6',
-      category: 'tool',
-      arch: 'x86_64',
-      tag: '20250630',
-      uri: 'vma/$arch/$name/bduck',
-      build_args: '--no-cache --target bduck'
-    }
 
 steps:
   - name: Release
@@ -75,12 +66,24 @@ steps:
   - name: Blackduck
     enable: ${do_blackduck}
     containerSelector:
-      - "{name: 'blackduck', category:'tool', variant:1}"
+      - "{name: 'rhel8.6', variant:1}"
+    shell: action
+    module: groovy
+    timeout: 120
     run: |
-        .ci/blackduck_source.sh
-    archiveArtifacts: 'logs/'
-    credentialsId:
-      - "blackduck_api_token"
+      def scan = build job: '/Security/BLACKDUCK-SCAN-SOURCE',
+        parameters: [
+          string(name: 'DATA_TOSCAN', value: 'git@github.com:Mellanox/libvma.git'),
+          string(name: 'PROJECT_NAME', value: 'libvma'),
+          string(name: 'PROJECT_BRANCH', value: env.release_tag),
+        ],
+        propagate: false
+      echo "BlackDuck scan of libvma ${env.release_tag}: ${scan.result} ${scan.absoluteUrl}"
+      if (scan.result == 'UNSTABLE') {
+        unstable("BlackDuck scan finished UNSTABLE: ${scan.absoluteUrl}")
+      } else if (scan.result != 'SUCCESS') {
+        error("BlackDuck scan finished with ${scan.result}: ${scan.absoluteUrl}")
+      }
 
 pipeline_start:
     shell: action
