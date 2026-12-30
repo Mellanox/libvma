@@ -1,0 +1,17 @@
+# nSpect registration of a LibVMA release, consumed by nspect-register-artifacts
+# in the nspect_runner image. Source-only mode: no binaries are registered.
+# Schema: https://github.com/Mellanox/swx_ci/blob/master/scripts/nspect_register_artifacts.example.yaml
+#
+# ${VAR} values come from .ci/pipeline/release_matrix_job.yaml and the job parameters.
+# The SSA client id and secret are read from NSPECT_SSA_CLIENT_ID / NSPECT_SSA_CLIENT_SECRET.
+# The tool registers under major.minor (9.8.84 -> 9.8).
+
+nspect_id: "${VMA_NSPECT_ID}"
+program_version_name: "${release_tag}"
+nspect_base_url: "${NSPECT_BASE_URL}"
+program_name: "VMA"
+
+source_repos:
+  - source_pointer: "git@github.com:Mellanox/libvma.git"
+    branches:
+      - "${release_tag}"
