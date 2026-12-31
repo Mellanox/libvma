@@ -34,8 +34,6 @@ volumes:
 credentials:
   - {credentialsId: 'media_coverity_credentials', usernameVariable: 'VMA_COV_USER', passwordVariable: 'VMA_COV_PASSWORD'}
   - {credentialsId: 'mellanox_github_credentials', usernameVariable: 'MELLANOX_GH_USER', passwordVariable: 'MELLANOX_GH_TOKEN'}
-  - {credentialsId: 'swx-jenkins2-svc-gerrit-ssh-key', keyFileVariable: 'GERRIT_SSH_KEY', type: 'sshUserPrivateKey'}
-  - {credentialsId: 'blackduck_api_token', type: 'string', variable: 'BLACKDUCK_API_TOKEN'}
 
 env:
   build_dockers: false
@@ -53,7 +51,6 @@ runs_on_dockers:
   - {name: 'ub22.04-aarch64', url: '${registry_host}/hpcx/aarch64/ubuntu22.04/base', category: 'base', arch: 'aarch64'}
 # tool
   - {name: 'toolbox', url: '${registry_host}/hpcx/x86_64/rhel8.6/builder:inbox', category: 'tool', arch: 'x86_64'}
-  - {name: 'blackduck', file: '.ci/dockerfiles/Dockerfile.rhel8.6', category: 'tool', arch: 'x86_64', tag: '20250630', uri: 'vma/$arch/$name/bduck', build_args: '--no-cache --target bduck'}
   - {name: 'header-check', url: '${registry_host}/toolbox/header_check:0.0.58', category: 'tool', arch: 'x86_64', tag: '0.0.58'}
   - {name: 'secret-scan', url: '${registry_host}/toolbox/secret_scan:0.0.27', arch: 'x86_64', tag: '0.0.27', category: 'tool'}
 
@@ -320,22 +317,6 @@ steps:
       jenkins/**/arch-*.tar.gz
     archiveJunit: |
       jenkins/**/*.xml
-
-  - name: Blackduck
-    enable: ${do_blackduck}
-    containerSelector:
-      - "{name: 'blackduck', category:'tool', variant:1}"
-    agentSelector:
-      - "{nodeLabel: 'skip-agent'}"
-    run: |
-      # WA for possible CI-Demo bug: HPCINFRA-1614
-      if ${do_blackduck} ; then
-        .ci/blackduck_source.sh
-      fi
-    archiveArtifacts: 'logs/'
-    credentialsId:
-      - "swx-jenkins2-svc-gerrit-ssh-key"
-      - "blackduck_api_token"
 
 pipeline_start:
   run: |
